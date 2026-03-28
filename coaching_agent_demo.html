@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Coaching AI Agent</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#0d0f14;--surface:#13161e;--card:#1a1e2a;--border:#252b3b;
+  --accent:#f5a623;--accent2:#4f9eff;--green:#3ecf8e;--red:#ff6b6b;
+  --text:#e8ecf4;--muted:#7a849c;--radius:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);overflow:hidden}
+.shell{display:grid;grid-template-columns:270px 1fr;height:100vh;overflow:hidden}
+.sidebar{background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+.logo{padding:22px 20px 16px;border-bottom:1px solid var(--border)}
+.logo h1{font-family:'Syne',sans-serif;font-size:1rem;font-weight:800;color:var(--accent);letter-spacing:.02em}
+.logo p{font-size:.65rem;color:var(--muted);margin-top:3px;letter-spacing:.06em;text-transform:uppercase}
+.kpi-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:12px}
+.kpi{background:var(--card);border:1px solid var(--border);border-radius:9px;padding:10px 12px}
+.kpi .val{font-family:'Syne',sans-serif;font-size:1.2rem;font-weight:700}
+.kpi .lbl{font-size:.6rem;color:var(--muted);margin-top:3px;letter-spacing:.04em;text-transform:uppercase}
+.kpi.danger .val{color:var(--red)}.kpi.success .val{color:var(--green)}
+.kpi.info .val{color:var(--accent2)}.kpi.warn .val{color:var(--accent)}
+.sb-scroll{flex:1;overflow-y:auto;padding:0 12px 12px}
+.sb-scroll::-webkit-scrollbar{width:3px}
+.sb-scroll::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+.section-lbl{font-size:.58rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);padding:10px 2px 5px}
+.chip{background:var(--card);border:1px solid var(--border);border-radius:7px;padding:8px 10px;font-size:.75rem;color:var(--text);cursor:pointer;margin-bottom:5px;transition:.15s;line-height:1.3}
+.chip:hover{border-color:var(--accent);color:var(--accent);background:#1e2230}
+.chip .em{margin-right:5px;font-size:.75rem}
+.main{display:flex;flex-direction:column;overflow:hidden}
+.topbar{padding:16px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;flex-shrink:0}
+.topbar h2{font-family:'Syne',sans-serif;font-size:.95rem;font-weight:700}
+.badge{font-size:.6rem;background:#1e2a40;color:var(--accent2);padding:3px 9px;border-radius:20px;letter-spacing:.04em;text-transform:uppercase}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 5px var(--green);margin-left:auto;flex-shrink:0}
+.chat{flex:1;overflow-y:auto;padding:20px 24px;display:flex;flex-direction:column;gap:16px;scroll-behavior:smooth}
+.chat::-webkit-scrollbar{width:3px}
+.chat::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+.welcome{text-align:center;margin:auto;max-width:400px;padding:32px 0}
+.welcome .icon{font-size:2.5rem;margin-bottom:12px}
+.welcome h3{font-family:'Syne',sans-serif;font-size:1.25rem;font-weight:700;margin-bottom:6px}
+.welcome p{color:var(--muted);font-size:.82rem;line-height:1.6}
+.msg{display:flex;flex-direction:column;gap:3px;animation:up .2s ease}
+@keyframes up{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.msg.user{align-items:flex-end}.msg.bot{align-items:flex-start}
+.bubble{max-width:74%;padding:12px 16px;border-radius:var(--radius);line-height:1.65;font-size:.845rem;white-space:pre-wrap}
+.msg.user .bubble{background:linear-gradient(135deg,#1d3a6b,#1a2a4a);border:1px solid #2d4a7a;border-bottom-right-radius:4px}
+.msg.bot .bubble{background:var(--card);border:1px solid var(--border);border-bottom-left-radius:4px}
+.meta{font-size:.6rem;color:var(--muted);padding:0 3px}
+.thinking-bubble{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);border-bottom-left-radius:4px;padding:14px 18px;display:flex;gap:5px}
+.td{width:6px;height:6px;border-radius:50%;background:var(--accent);animation:pulse 1.2s ease-in-out infinite}
+.td:nth-child(2){animation-delay:.2s}.td:nth-child(3){animation-delay:.4s}
+@keyframes pulse{0%,80%,100%{opacity:.3;transform:scale(.8)}40%{opacity:1;transform:scale(1)}}
+.input-bar{border-top:1px solid var(--border);padding:14px 24px;flex-shrink:0}
+.irow{display:flex;gap:8px;align-items:flex-end;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:8px 8px 8px 14px;transition:.2s}
+.irow:focus-within{border-color:var(--accent2)}
+#inp{flex:1;background:transparent;border:none;outline:none;color:var(--text);font-family:'DM Sans',sans-serif;font-size:.83rem;resize:none;min-height:20px;max-height:100px;line-height:1.5}
+#inp::placeholder{color:var(--muted)}
+.sbtn{background:linear-gradient(135deg,var(--accent2),#3a7de0);border:none;border-radius:8px;width:34px;height:34px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;color:#fff;transition:.15s}
+.sbtn:hover{transform:scale(1.06);box-shadow:0 4px 14px rgba(79,158,255,.35)}
+.sbtn:disabled{opacity:.35;cursor:not-allowed;transform:none}
+.hint{font-size:.6rem;color:var(--muted);margin-top:7px;text-align:center}
+.bubble strong{font-weight:600;color:var(--accent)}
+.bubble .b2{color:var(--accent2);font-weight:500}
+.err{color:var(--red);font-size:.8rem;padding:6px 0}
+</style>
+</head>
+<body>
+<div class="shell">
+<aside class="sidebar">
+  <div class="logo">
+    <h1>🎓 Talent Analytics Agent</h1>
+    <p>AI-Powered Coaching Intelligence</p>
+  </div>
+  <div class="kpi-grid" id="kpis">
+    <div class="kpi warn"><div class="val">15,669</div><div class="lbl">Total Students</div></div>
+    <div class="kpi danger"><div class="val">13,352</div><div class="lbl">At Risk</div></div>
+    <div class="kpi success"><div class="val">497</div><div class="lbl">High Performers</div></div>
+    <div class="kpi info"><div class="val">450</div><div class="lbl">High Potential</div></div>
+    <div class="kpi"><div class="val">42.9</div><div class="lbl">Avg Score</div></div>
+    <div class="kpi"><div class="val">11</div><div class="lbl">Branches</div></div>
+  </div>
+  <div class="sb-scroll">
+    <div class="section-lbl">Quick Queries</div>
+    <div id="chips"></div>
+  </div>
+</aside>
+
+<main class="main">
+  <div class="topbar">
+    <h2>Academic Mentor Agent</h2>
+    <span class="badge">15,669 Students · 11 Branches</span>
+    <div class="dot"></div>
+  </div>
+  <div class="chat" id="chat">
+    <div class="welcome" id="welcome">
+      <div class="icon">🧠</div>
+      <h3>Ask me anything about your students</h3>
+      <p>I analyse 15,669 student records from your Excel file and give clear insights, identified problems, and concrete action plans — just like an experienced academic mentor.</p>
+    </div>
+  </div>
+  <div class="input-bar">
+    <div class="irow">
+      <textarea id="inp" rows="1" placeholder="e.g. Who needs attention this week? · Top students in class 9 · Weak students in Amravati…"></textarea>
+      <button class="sbtn" id="sbtn" onclick="send()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+      </button>
+    </div>
+    <div class="hint">Enter to send · Shift+Enter for new line · Powered by Claude AI · Data: Talent_Data_2026-27</div>
+  </div>
+</main>
+</div>
+
+<script>
+const CHIPS=[
+  {e:"🚨",t:"Who needs attention this week?"},
+  {e:"⭐",t:"Show me top 10 students in class 9"},
+  {e:"📉",t:"Weak students in Amravati branch"},
+  {e:"🔬",t:"Students with olympiad participation"},
+  {e:"📊",t:"Performance breakdown by branch"},
+  {e:"🏙️",t:"City-wise performance analysis"},
+  {e:"📚",t:"Students appearing for IMO exam"},
+  {e:"🎯",t:"High potential students across all branches"},
+  {e:"📋",t:"Average performers who can be pushed higher"},
+  {e:"🏫",t:"Overall summary of all student data"},
+];
+
+const DATA={
+  total:15669,cities:60,branches:11,avg_score:42.9,
+  high_performers:497,average:1820,low_performers:2247,
+  inactive:11105,at_risk:13352,high_potential:450,
+  branch_stats:[
+    {branch:"Amravati Centre",total:6969,avg:44.2,high:494,risk:4670,risk_pct:67.0},
+    {branch:"Chatrapati Nagar",total:682,avg:14.5,high:0,risk:675,risk_pct:99.0},
+    {branch:"Head Office - Nagpur",total:1229,avg:3.7,high:2,risk:1227,risk_pct:99.8},
+    {branch:"East Centre - Nagpur",total:1252,avg:null,high:0,risk:1252,risk_pct:100},
+    {branch:"Residential",total:2273,avg:null,high:0,risk:2273,risk_pct:100},
+    {branch:"Sadar Centre - Nagpur",total:890,avg:-1.8,high:0,risk:890,risk_pct:100},
+  ],
+  class_stats:[
+    {cls:"5",total:2532,avg:39.1},{cls:"6",total:648,avg:38.4},
+    {cls:"7",total:4372,avg:43.7},{cls:"8",total:3378,avg:44.8},
+    {cls:"9",total:2858,avg:45.2},{cls:"10",total:567,avg:47.1},
+    {cls:"11",total:658,avg:38.9},{cls:"12",total:310,avg:36.2},
+  ]
+};
+
+const SYSTEM=`You are an expert academic mentor and analytics agent for a JEE/NEET coaching institute in Maharashtra, India.
+You have access to structured data for 15,669 students across 11 branches and 60 cities.
+
+STUDENT DATA SUMMARY:
+- Total students: 15,669
+- Branches: Amravati Centre (6,969), Chatrapati Nagar (682), Head Office Nagpur (1,229), East Centre Nagpur (1,252), Residential (2,273), Sadar Centre Nagpur (890), Nanded Centre (200), Nashik (42), Sambhaji Nagar (19), Residential Centre (479)
+- Average score (of scored students): 42.9/100
+- High Performers (score>70): 497 students (3.2%)
+- Average performers (score 40-70): 1,820 students (11.6%)
+- Low Performers (score<40): 2,247 students (14.3%)
+- Inactive (no score): 11,105 students (70.9%)
+- At-Risk total (score<40 OR no score): 13,352 students (85.2%)
+- High Potential (2+ olympiads): 450 students
+- Olympiad data: IGKO, IEO, NSO, IMO, NCO, ISSO, ISO participation tracked
+- Exams covered: IMO, NSO, IEO, IGKO, JSO, Pravinya, Pragya, Ganit Sambodh, VNIT-AXIS, AZGAM, and more
+- Classes: 5 through 12
+
+BRANCH PERFORMANCE:
+- Amravati Centre: 6,969 students, avg score 44.2, 494 high performers, 67% at risk
+- Chatrapati Nagar: 682 students, avg score 14.5, 99% at risk — CRITICAL
+- Head Office Nagpur: 1,229 students, avg score 3.7, 99.8% at risk — CRITICAL
+- East Centre Nagpur: 1,252 students, no scores recorded, 100% at risk
+- Residential: 2,273 students, no scores recorded, 100% at risk
+- Sadar Centre Nagpur: 890 students, avg score -1.8, 100% at risk — CRITICAL
+
+INTELLIGENCE RULES:
+- score > 70 = High Performer → nurture, advanced challenges
+- score 40-70 = Average → push higher, monitor weekly
+- score < 40 = Low Performer → immediate intervention
+- score missing = Inactive → re-engagement outreach
+- 2+ olympiads = High Potential → dedicated talent track
+
+ALWAYS respond in EXACTLY this format:
+
+📊 **Insight**
+[What is happening — specific numbers, branch names, student counts]
+
+⚠️ **Problem**
+[Why this matters — what risk or opportunity exists, urgency level]
+
+✅ **Action Plan**
+[3-5 concrete, prioritized steps to take THIS WEEK — be specific about which branches/classes to target]
+
+Rules:
+- Be concise (under 220 words total)
+- Never return raw data dumps or tables
+- Always include urgency and "what to do next"
+- Think like an experienced academic director, not just a data analyst
+- Reference specific branches, class numbers, and percentages from the data
+- If asked about a specific branch or city not well-represented in the data, acknowledge it and give best-practice advice`;
+
+let history=[];
+
+function fmt(t){
+  return t.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>');
+}
+
+function ts(){return new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}
+
+function addMsg(role,html){
+  const w=document.getElementById('welcome');
+  if(w)w.remove();
+  const chat=document.getElementById('chat');
+  const d=document.createElement('div');
+  d.className=`msg ${role}`;
+  d.innerHTML=`<div class="bubble">${html}</div><div class="meta">${ts()}</div>`;
+  chat.appendChild(d);
+  chat.scrollTop=chat.scrollHeight;
+}
+
+function showThinking(){
+  const chat=document.getElementById('chat');
+  const d=document.createElement('div');
+  d.className='msg bot';d.id='thinking';
+  d.innerHTML=`<div class="thinking-bubble"><div class="td"></div><div class="td"></div><div class="td"></div></div>`;
+  chat.appendChild(d);chat.scrollTop=chat.scrollHeight;
+}
+
+function rmThinking(){const t=document.getElementById('thinking');if(t)t.remove();}
+
+async function callClaude(msg){
+  history.push({role:'user',content:msg});
+  const msgs=history.slice(-10);
+  const res=await fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({
+      model:'claude-sonnet-4-20250514',
+      max_tokens:1000,
+      system:SYSTEM,
+      messages:msgs
+    })
+  });
+  const data=await res.json();
+  if(!res.ok)throw new Error(data.error?.message||'API error');
+  const reply=data.content[0].text;
+  history.push({role:'assistant',content:reply});
+  return reply;
+}
+
+async function send(){
+  const inp=document.getElementById('inp');
+  const btn=document.getElementById('sbtn');
+  const txt=inp.value.trim();
+  if(!txt)return;
+  addMsg('user',txt);
+  inp.value='';inp.style.height='auto';
+  btn.disabled=true;
+  showThinking();
+  try{
+    const reply=await callClaude(txt);
+    rmThinking();
+    addMsg('bot',fmt(reply));
+  }catch(e){
+    rmThinking();
+    addMsg('bot',`<span class="err">⚠️ ${e.message}</span>\n\nPlease check your connection and try again.`);
+  }
+  btn.disabled=false;
+  inp.focus();
+}
+
+function ask(q){document.getElementById('inp').value=q;send();}
+
+const ta=document.getElementById('inp');
+ta.addEventListener('input',()=>{ta.style.height='auto';ta.style.height=ta.scrollHeight+'px'});
+ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});
+
+const cc=document.getElementById('chips');
+CHIPS.forEach(p=>{
+  const d=document.createElement('div');
+  d.className='chip';
+  d.innerHTML=`<span class="em">${p.e}</span>${p.t}`;
+  d.onclick=()=>ask(p.t);
+  cc.appendChild(d);
+});
+</script>
+</body>
+</html>
